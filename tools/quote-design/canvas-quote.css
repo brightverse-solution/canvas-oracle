@@ -1,0 +1,193 @@
+/* ══════════════════════════════════════════════════════════
+   CANVAS ─ Quotation Design v1 ─ 2026-04-24
+   For: PRISM's tools/quote-preview
+   Usage: add @import './canvas-quote.css'; at top of app.css
+   ══════════════════════════════════════════════════════════ */
+
+
+/* ── 1. Font ──────────────────────────────────────────────── */
+/*
+   Sarabun: Thai-Latin dual-script, designed for official documents.
+   Two weights only (400 regular, 600 semibold) — typographic restraint.
+   Falls back to Noto Sans Thai (common on macOS/Windows) then system-ui.
+*/
+@import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600&display=swap');
+
+
+/* ── 2. Tokens (overrides --prism-* in place) ────────────── */
+/*
+   Deep navy (#16213e) as the primary document colour.
+   Rationale: authoritative but not harsh; maps cleanly from dark gray.
+   Professional blue (#2d5be3) replaces amber accent —
+   amber reads as "startup"; blue reads as "financial document".
+*/
+:root {
+  --prism-bg:          #f5f4f1;   /* warm off-white — "paper not screen" */
+  --prism-surface:     #ffffff;
+  --prism-ink:         #16213e;   /* deep navy */
+  --prism-muted:       #64748b;   /* slate — readable at small size */
+  --prism-header-bg:   #16213e;   /* table th background = same navy */
+  --prism-header-text: #ffffff;
+  --prism-totals-bg:   #eef1f5;   /* cooler tone — crisp against white */
+  --prism-grand-bg:    #16213e;   /* grand total = inverted: navy bg */
+  --prism-border:      #d8dce3;
+  --prism-accent:      #2d5be3;   /* professional blue */
+  --prism-edit-hover:  #eff3fb;
+  --prism-edit-focus:  #e4ecf9;
+  --prism-error-bg:    #fef2f2;
+  --prism-error-text:  #b91c1c;
+
+  --prism-font:
+    'Sarabun', 'Noto Sans Thai', system-ui, -apple-system,
+    'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  /* Canvas-only tokens — extend PRISM's system */
+  --canvas-grand-text:   #ffffff;
+  --canvas-rule-mid:     1px solid var(--prism-border);
+}
+
+
+/* ── 3. Base ──────────────────────────────────────────────── */
+html,
+body {
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+
+/* ── 4. Quotation sheet enhancements ─────────────────────── */
+/*
+   ADDITIVE rules only — these properties are absent from PRISM's
+   scoped CSS, so no Svelte specificity conflict.
+   PRISM: border-radius, box-shadow, padding stay at PRISM's values
+   unless PRISM wraps these selectors in :global() in Quotation.svelte.
+*/
+
+/* Left accent stripe — marks the document as "prepared" */
+.sheet {
+  border-left: 3px solid var(--prism-accent);
+}
+
+/* Company section bottom divider */
+.company {
+  padding-bottom: 1.25rem;
+  border-bottom: var(--canvas-rule-mid);
+}
+
+/* "QUOTATION" label — reduced, all-caps, treated as document label */
+.qheading {
+  color: var(--prism-muted);
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.28em;
+  margin-top: 1.25rem;
+}
+
+/* Meta labels — uppercase field labels, document standard */
+.meta dt {
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+  color: var(--prism-muted);
+}
+
+/* Zebra striping on line items */
+.items tbody tr:nth-child(even) td {
+  background: var(--prism-totals-bg);
+}
+
+/* Strong close line after last item, before totals */
+.items tbody tr:last-child td {
+  border-bottom: 2px solid var(--prism-border);
+}
+
+/* Grand total: inverted (navy bg, white text)
+   PRISM sets background via --prism-grand-bg but no color —
+   this is a safe addition, not an override of an existing property. */
+.totals .grand td {
+  color: var(--canvas-grand-text);
+}
+
+
+/* ── 5. Print ─────────────────────────────────────────────── */
+/*
+   Print is first-class, not an afterthought.
+   A4, 18mm top/side margins — matches standard Thai business documents.
+*/
+@media print {
+  @page {
+    size: A4;
+    margin: 18mm 20mm 20mm;
+  }
+
+  /* Hide browser chrome and UI */
+  .topbar,
+  .dropzone,
+  .error,
+  .actions,
+  .filebtn {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    color: #000;
+    font-size: 10.5pt;
+  }
+
+  .page {
+    margin: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* Flatten the card for print — no shadows, borders, radius */
+  .sheet {
+    border: none !important;
+    box-shadow: none !important;
+    border-left: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* Prevent table break across pages */
+  .items,
+  .totals {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Customer name: render as plain text (no input chrome) */
+  .customer-input {
+    border: none !important;
+    background: transparent !important;
+    padding: 0 !important;
+    outline: none !important;
+  }
+
+  /* Force background colours to print
+     Required for: table header, totals rows, grand total */
+  .items thead th,
+  .items tbody tr:nth-child(even) td,
+  .totals .totals-row td,
+  .totals .grand td {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Ensure grand total colour pair survives print */
+  .totals .grand td {
+    background: var(--prism-grand-bg) !important;
+    color: var(--canvas-grand-text) !important;
+  }
+
+  /* Ensure table header colour pair survives print */
+  .items thead th {
+    background: var(--prism-header-bg) !important;
+    color: var(--prism-header-text) !important;
+  }
+}
